@@ -12,6 +12,7 @@ import { sessionSidebarSlots, sidebarCost, sidebarDuration, sidebarListOffset, t
 import { contextRows, formatCacheHit, formatCountdown, formatRate, perfRows, type PerfInput } from "./perf-graphics.ts";
 import { EMPTY_PERF } from "./perf-stats.ts";
 import { sameLines } from "./render-lines.ts";
+import { paintSidebarBackdrop, parseSidebarBackdrop, sidebarBackdropColor } from "./sidebar-backdrop.ts";
 import type { SessionLabel, SidebarStyle } from "./surfaces.ts";
 
 export const DOUBLE_CLICK_MS = 400;
@@ -79,6 +80,7 @@ export class Sidebar implements Component {
   private mcpHint?: { server: string; at: number };
 
   private readonly now: () => number;
+  private backdrop?: string;
   constructor(now: () => number = Date.now) { this.now = now; }
   requireTheme(): Theme {
     const theme = this.themeProvider?.() ?? this.theme;
@@ -118,6 +120,13 @@ export class Sidebar implements Component {
   setSessionLabel(label: SessionLabel = "id"): void {
     if (this.sessionLabel === label) return;
     this.sessionLabel = label;
+    this.changed();
+  }
+  /** `undefined`, `"none"` or `"off"` keeps the terminal background. Tokens follow the theme. */
+  setBackdrop(value: string | undefined): void {
+    const next = parseSidebarBackdrop(value);
+    if (next === this.backdrop) return;
+    this.backdrop = next;
     this.changed();
   }
   setHidden(hidden: boolean): void {
@@ -601,22 +610,29 @@ export class Sidebar implements Component {
   private dividerLine(width: number, junction: string): string {
     if (width <= 0) return "";
     const paint = this.theme ? chromePaint(this.theme) : (text: string) => text;
-    if (width === 1) return paint(junction);
+    if (width === 1) return this.withBackdrop(paint(junction));
     const right = junction === "╭" ? "╮" : junction === "╰" ? "╯" : "┤";
-    return paint(junction + "─".repeat(Math.max(0, width - 2)) + right);
+    return this.withBackdrop(paint(junction + "─".repeat(Math.max(0, width - 2)) + right));
   }
 
   private decorateLine(line: string, width: number): string {
     if (width <= 0) return "";
     const border = this.theme ? chromePaint(this.theme)("│") : "│";
-    if (width === 1) return border;
+    if (width === 1) return this.withBackdrop(border);
     const inner = Math.max(0, width - 4);
     const image = line.includes("\x1b_G") || line.includes("\x1b]1337;File=");
     const body = image ? line : truncateToWidth(line, inner, "…");
     // Reserve both rails and matching inner gutters, including tiny viewports.
-    return border + (width >= 3 ? " " : "") + body
+    const painted = border + (width >= 3 ? " " : "") + body
       + " ".repeat(Math.max(0, inner - visibleWidth(body)))
       + (width >= 4 ? " " : "") + border;
+    return this.withBackdrop(painted, image);
+  }
+
+  /** Paint the optional panel behind one row; inline images own their own pixels. */
+  private withBackdrop(line: string, image = false): string {
+    if (image || !this.backdrop) return line;
+    return paintSidebarBackdrop(line, sidebarBackdropColor(this.backdrop, this.theme?.colors), this.theme?.getColorMode?.() ?? "truecolor");
   }
 }
 

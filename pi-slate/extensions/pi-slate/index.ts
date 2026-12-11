@@ -31,6 +31,7 @@ import { ToolGroups } from "./tool-groups.ts";
 import { GitBranchPoller } from "./git-branch.ts";
 import { has, parseSurfaceConfig, SURFACES, type SessionLabel, type SidebarStyle, type SurfaceConfig } from "./surfaces.ts";
 import { Sidebar } from "./sidebar.ts";
+import { parseSidebarBackdrop } from "./sidebar-backdrop.ts";
 import { commandResources, parseSidebarFolds, sidebarMessageCounts, sidebarText, sidebarUsage, SidebarMcpFiles, SidebarSkills, type SidebarFolds, type SidebarResources } from "./sidebar-data.ts";
 import { inspectSidebarText } from "./sidebar-inspector.ts";
 import { SlateDiagnostics } from "./diagnostics.ts";
@@ -96,6 +97,7 @@ type SlateConfig = SurfaceConfig & {
   density: "comfortable" | "compact";
   sidebarPercent?: number;
   sidebarStyle?: SidebarStyle;
+  sidebarBg?: string;
   sessionLabel?: SessionLabel;
   focused?: boolean;
   messageLength?: number | "all";
@@ -151,6 +153,7 @@ function parseConfig(text: string | undefined): { config: SlateConfig; raw: Reco
   const parsed = parseSurfaceConfig(text);
   const value = parsed.value as Record<string, unknown> & SurfaceConfig;
   const sidebarPercent = parseSidebarPercent(value.sidebarPercent);
+  const sidebarBg = parseSidebarBackdrop(value.sidebarBg);
   const messageLength = loadMessageLength(value.messageLength);
   const modelDisplay = loadModelDisplay(value.modelDisplay);
   const shortcuts = loadShortcuts(value.shortcuts);
@@ -162,6 +165,7 @@ function parseConfig(text: string | undefined): { config: SlateConfig; raw: Reco
       composerMetadata: value.composerMetadata,
       density: value.density === "compact" ? "compact" : "comfortable",
       ...(sidebarPercent === undefined ? {} : { sidebarPercent }),
+      ...(sidebarBg === undefined ? {} : { sidebarBg }),
       ...(value.sidebarStyle === "compact" || value.sidebarStyle === "default" ? { sidebarStyle: value.sidebarStyle } : {}),
       ...(value.sessionLabel === "id" || value.sessionLabel === "name" || value.sessionLabel === "off" ? { sessionLabel: value.sessionLabel } : {}),
       focused: value.focused !== false,
@@ -538,6 +542,7 @@ export default function piSlate(pi: ExtensionAPI): void {
       sidebar.setFolds(config.sidebarSections);
       sidebar.setResources(resources);
       sidebar.setStyle(config.sidebarStyle);
+      sidebar.setBackdrop(config.sidebarBg);
       sidebar.setSessionLabel(config.sessionLabel);
       sidebar.setPreferredWidth(config.sidebarPercent);
       sidebar.setHidden(config.focused === true);
@@ -888,6 +893,7 @@ export default function piSlate(pi: ExtensionAPI): void {
       setProgressStyle(config.progress ?? "waves");
       if (owns("sidebar")) {
         sidebar.setStyle(config.sidebarStyle);
+        sidebar.setBackdrop(config.sidebarBg);
         sidebar.setSessionLabel(config.sessionLabel);
         sidebar.setPreferredWidth(config.sidebarPercent);
         sidebar.setHidden(config.focused === true);

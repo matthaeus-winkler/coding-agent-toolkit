@@ -54,6 +54,23 @@ Open Theme from `/slate`, or run `/theme` directly. Choose System default, Catpp
 
 ![Slate theme picker previewing the Lavender palette for Catppuccin Mocha](https://raw.githubusercontent.com/GaganSD/coding-agent-toolkit/main/pi-slate/assets/slate-theme-picker.png)
 
+### Sidebar background
+
+The sidebar blends into the terminal by default. Set `sidebarBg` in `~/.pi/agent/pi-slate.json` to give it a panel:
+
+```json
+{ "sidebarBg": "customMessageBg" }
+```
+
+| Value | Result |
+| --- | --- |
+| `customMessageBg` | The theme's panel tone (recommended; follows light and dark themes) |
+| `selectedBg` | The stronger surface used for selections |
+| `#1f2335` | A fixed color |
+| `none` or omit the key | Terminal background (default) |
+
+The value is applied at the next `/reload` or restart.
+
 ### Rich Media Rendering
 
 > Move the cursor onto an `[image-N]` token to preview the image. Move it off the token to hide the preview. Use the image shelf to open or copy the image, or double-click the image to open it. Slate converts clipboard image paths from Pi into `[image-N]` tokens.

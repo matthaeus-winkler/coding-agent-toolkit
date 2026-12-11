@@ -959,3 +959,33 @@ test("full-tier performance previews show no cache savings estimate", () => {
     assert(painted.every(line => visibleWidth(line) === inner + 4));
   }
 });
+
+test("sidebar backdrop paints rows and leaves inline images alone", () => {
+  const { sidebar } = fixture();
+  sidebar.setBackdrop("#102040");
+  const open = "\x1b[48;2;16;32;64m";
+  const painted = sidebar.render(40);
+  assert(painted.length > 0);
+  assert(painted.every(line => line.startsWith(open)), "every frame row starts with the panel background");
+  assert(painted.every(line => line.endsWith("\x1b[49m")), "the background ends with the row");
+  assert(painted.every(line => visibleWidth(line) <= 40));
+
+  sidebar.setView({ id: "image:a", title: "a.png", filePath: "/tmp/a.png",
+    render: (_width, height) => Array.from({ length: height }, () => "\x1b_Gf=100;AAAA\x1b\\"), invalidate() {} });
+  const lines = sidebar.render(40);
+  const imageLine = lines.find(line => line.includes("\x1b_G"));
+  assert(imageLine, "the preview renders");
+  assert(!imageLine.includes(open), "inline images keep the terminal background");
+  assert(lines.some(line => !line.includes("\x1b_G") && line.startsWith(open)), "other rows keep the panel");
+});
+
+test("sidebar backdrop can be turned off again", () => {
+  const { sidebar } = fixture();
+  sidebar.setBackdrop("#102040");
+  assert(sidebar.render(40)[0]!.startsWith("\x1b[48;2;16;32;64m"));
+  for (const value of ["none", "", "off", undefined]) {
+    sidebar.setBackdrop("#102040");
+    sidebar.setBackdrop(value);
+    assert(!sidebar.render(40)[0]!.includes("\x1b[48;2;"), `row stays terminal-backed for ${String(value)}`);
+  }
+});

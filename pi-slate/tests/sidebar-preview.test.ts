@@ -989,3 +989,19 @@ test("sidebar backdrop can be turned off again", () => {
     assert(!sidebar.render(40)[0]!.includes("\x1b[48;2;"), `row stays terminal-backed for ${String(value)}`);
   }
 });
+
+test("borderless sidebar drops rails, corners and dividers", () => {
+  const { sidebar } = fixture();
+  sidebar.setBackdrop("#102040");
+  sidebar.setBorder(false);
+  const painted = sidebar.render(40);
+  assert(painted.length > 0);
+  assert(painted.every(line => line.startsWith("\x1b[48;2;16;32;64m")), "the panel reaches both edges");
+  assert(painted.every(line => visibleWidth(line) === 40), "rows keep the pane width");
+  const lines = painted.map(stripAnsi);
+  assert(lines.every(line => !/[│├┤╭╮╰╯]/.test(line)), "no frame chrome remains");
+  assert(lines.some(line => line.includes("CONTEXT")), "content still renders");
+
+  sidebar.setBorder(true);
+  assert(painted.length > 0 && sidebar.render(40).some(line => stripAnsi(line).includes("│")), "the border comes back");
+});

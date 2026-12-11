@@ -98,6 +98,7 @@ type SlateConfig = SurfaceConfig & {
   sidebarPercent?: number;
   sidebarStyle?: SidebarStyle;
   sidebarBg?: string;
+  sidebarBorder?: boolean;
   sessionLabel?: SessionLabel;
   focused?: boolean;
   messageLength?: number | "all";
@@ -166,6 +167,7 @@ function parseConfig(text: string | undefined): { config: SlateConfig; raw: Reco
       density: value.density === "compact" ? "compact" : "comfortable",
       ...(sidebarPercent === undefined ? {} : { sidebarPercent }),
       ...(sidebarBg === undefined ? {} : { sidebarBg }),
+      ...(value.sidebarBorder === false ? { sidebarBorder: false } : {}),
       ...(value.sidebarStyle === "compact" || value.sidebarStyle === "default" ? { sidebarStyle: value.sidebarStyle } : {}),
       ...(value.sessionLabel === "id" || value.sessionLabel === "name" || value.sessionLabel === "off" ? { sessionLabel: value.sessionLabel } : {}),
       focused: value.focused !== false,
@@ -543,6 +545,7 @@ export default function piSlate(pi: ExtensionAPI): void {
       sidebar.setResources(resources);
       sidebar.setStyle(config.sidebarStyle);
       sidebar.setBackdrop(config.sidebarBg);
+      sidebar.setBorder(config.sidebarBorder !== false);
       sidebar.setSessionLabel(config.sessionLabel);
       sidebar.setPreferredWidth(config.sidebarPercent);
       sidebar.setHidden(config.focused === true);
@@ -894,6 +897,7 @@ export default function piSlate(pi: ExtensionAPI): void {
       if (owns("sidebar")) {
         sidebar.setStyle(config.sidebarStyle);
         sidebar.setBackdrop(config.sidebarBg);
+        sidebar.setBorder(config.sidebarBorder !== false);
         sidebar.setSessionLabel(config.sessionLabel);
         sidebar.setPreferredWidth(config.sidebarPercent);
         sidebar.setHidden(config.focused === true);

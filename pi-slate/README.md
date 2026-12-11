@@ -69,7 +69,15 @@ The sidebar blends into the terminal by default. Set `sidebarBg` in `~/.pi/agent
 | `#1f2335` | A fixed color |
 | `none` or omit the key | Terminal background (default) |
 
-The value is applied at the next `/reload` or restart.
+Values are applied at the next `/reload` or restart.
+
+Set `sidebarBorder` to `false` to drop the rails, corners and section dividers so the background reads as one flat panel:
+
+```json
+{ "sidebarBg": "customMessageBg", "sidebarBorder": false }
+```
+
+Without a background the borderless sidebar relies on spacing alone, which is why the border stays on by default.
 
 ### Rich Media Rendering
 

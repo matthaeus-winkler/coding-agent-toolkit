@@ -81,6 +81,7 @@ export class Sidebar implements Component {
 
   private readonly now: () => number;
   private backdrop?: string;
+  private border = true;
   constructor(now: () => number = Date.now) { this.now = now; }
   requireTheme(): Theme {
     const theme = this.themeProvider?.() ?? this.theme;
@@ -127,6 +128,12 @@ export class Sidebar implements Component {
     const next = parseSidebarBackdrop(value);
     if (next === this.backdrop) return;
     this.backdrop = next;
+    this.changed();
+  }
+  /** A borderless sidebar relies on its background or spacing to separate it from the chat. */
+  setBorder(enabled: boolean): void {
+    if (this.border === enabled) return;
+    this.border = enabled;
     this.changed();
   }
   setHidden(hidden: boolean): void {
@@ -297,7 +304,7 @@ export class Sidebar implements Component {
     if (this.cached?.key === key && (this.cached.wakeAt === undefined || now < this.cached.wakeAt)) return this.cached;
     const hits: Hit[] = [], listRows: PaneFrame["listRows"] = [];
     let wakeAt: number | undefined;
-    const inner = Math.max(0, width - 4);
+    const inner = Math.max(0, width - this.gutter * 2);
     const header = this.headerRows(inner, height >= 44 ? "full" : "compact");
     const gap = (row: Row): boolean => row === HEADER_GAP || row.divider === true;
     const gaps = header.filter(gap).length;
@@ -307,8 +314,8 @@ export class Sidebar implements Component {
     const add = (row: Row): void => {
       const y = lines.length;
       lines.push(row.divider ? this.dividerLine(width, "├") : this.decorateLine(row.text, width));
-      if (inner > 0) for (const e of row.extra ?? []) hits.push({ y, x0: 2 + e.x0, x1: 2 + e.x1, action: e.action });
-      if (row.action && inner > 0) hits.push({ y, x0: 2, x1: width - 2, action: row.action });
+      if (inner > 0) for (const e of row.extra ?? []) hits.push({ y, x0: this.gutter + e.x0, x1: this.gutter + e.x1, action: e.action });
+      if (row.action && inner > 0) hits.push({ y, x0: this.gutter, x1: width - this.gutter, action: row.action });
       if (row.list) listRows.push({ y, list: row.list });
       if (row.wakeAt !== undefined && (wakeAt === undefined || row.wakeAt < wakeAt)) wakeAt = row.wakeAt;
     };
@@ -460,7 +467,7 @@ export class Sidebar implements Component {
   }
   private imageLines(width: number, height: number, start: number, hits: Hit[], view?: WorkspaceView): string[] {
     if (height <= 0 || !view) return [];
-    const inner = Math.max(0, width - 4);
+    const inner = Math.max(0, width - this.gutter * 2);
     const lines = [this.decorateLine(this.heading("Preview"), width)];
     if (height === 1) return lines;
     const controls: Array<{ label: string; action: () => void }> = [
@@ -472,7 +479,7 @@ export class Sidebar implements Component {
     if (bodyHeight && inner) lines.push(...view.render(inner, bodyHeight).slice(0, bodyHeight).map(line => this.decorateLine(line, width)));
     while (lines.length < height - 1) lines.push(this.decorateLine("", width));
     const actions = controls.map(x => x.label).join(" ");
-    let x = 2;
+    let x = this.gutter;
     if (inner >= visibleWidth(actions)) for (const control of controls) {
       hits.push({ y: start + height - 1, x0: x, x1: x + visibleWidth(control.label), action: control.action });
       x += visibleWidth(control.label) + 1;
@@ -607,8 +614,12 @@ export class Sidebar implements Component {
 
 
 
+  /** Outer padding per side: the rail plus one inner cell, or one cell when borderless. */
+  private get gutter(): number { return this.border ? 2 : 1; }
+
   private dividerLine(width: number, junction: string): string {
     if (width <= 0) return "";
+    if (!this.border) return this.withBackdrop(" ".repeat(width));
     const paint = this.theme ? chromePaint(this.theme) : (text: string) => text;
     if (width === 1) return this.withBackdrop(paint(junction));
     const right = junction === "╭" ? "╮" : junction === "╰" ? "╯" : "┤";
@@ -617,11 +628,17 @@ export class Sidebar implements Component {
 
   private decorateLine(line: string, width: number): string {
     if (width <= 0) return "";
-    const border = this.theme ? chromePaint(this.theme)("│") : "│";
-    if (width === 1) return this.withBackdrop(border);
-    const inner = Math.max(0, width - 4);
+    const inner = Math.max(0, width - this.gutter * 2);
     const image = line.includes("\x1b_G") || line.includes("\x1b]1337;File=");
     const body = image ? line : truncateToWidth(line, inner, "…");
+    if (!this.border) {
+      if (width === 1) return this.withBackdrop(" ");
+      // Borderless rows use one cell of padding on each side and rely on the backdrop for edges.
+      return this.withBackdrop(" " + body
+        + " ".repeat(Math.max(0, inner - visibleWidth(body))) + " ", image);
+    }
+    const border = this.theme ? chromePaint(this.theme)("│") : "│";
+    if (width === 1) return this.withBackdrop(border);
     // Reserve both rails and matching inner gutters, including tiny viewports.
     const painted = border + (width >= 3 ? " " : "") + body
       + " ".repeat(Math.max(0, inner - visibleWidth(body)))
